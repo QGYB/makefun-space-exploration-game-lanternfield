@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10161d">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./style.css">
+<title>Lanternfield · Ordel Surface Survey</title>
+</head>
+<body>
+<main id="field" aria-label="Lanternfield surface survey">
+  <canvas id="surface" aria-label="Top-down rover and terrain"></canvas>
+  <header id="hud">
+    <div class="brand"><span class="brand-mark">✷</span><div><strong>Lanternfield</strong><small>ORDEL SURFACE SURVEY</small></div></div>
+    <div class="battery metric"><small>BATTERY</small><b id="battery">100%</b><meter id="charge" min="0" max="100" value="100"></meter></div>
+    <div class="metric"><small>CARGO</small><b id="cargo">00 <i>SMP</i></b></div>
+    <div class="metric"><small>FROM BASE</small><b id="distance">0 <i>m</i></b></div>
+    <div class="metric objective"><small>RELAY CORES</small><b id="cores">0 / 4</b></div>
+    <button id="map" type="button"><kbd>M</kbd> SECTOR MAP</button>
+  </header>
+  <aside id="route" aria-label="Current navigation trace">
+    <small id="terrain"></small><h2 id="trace"></h2><p id="range"></p>
+  </aside>
+  <aside id="radar" aria-label="Revealed area">
+    <div><span>REVEAL MAP</span><span>↑ N</span></div>
+    <canvas id="minimap" width="172" height="106"></canvas>
+  </aside>
+  <aside id="discovery" hidden>
+    <button id="dismiss" type="button" aria-label="Dismiss discovery">×</button>
+    <small id="finding"></small>
+    <h1 id="site-name"></h1><p id="site-description"></p>
+    <div id="site-reward"></div><footer id="site-trace"></footer>
+  </aside>
+  <aside id="station" hidden>
+    <small>WICK STATION</small><h2>Service bay</h2>
+    <p id="credits"></p>
+    <button id="lens" type="button"><kbd>1</kbd> Deep scanner <span>3 SMP</span></button>
+    <button id="wheels" type="button"><kbd>2</kbd> Dune treads <span>4 SMP</span></button>
+  </aside>
+  <div id="actions">
+    <span id="drive-hint"><kbd>WASD</kbd> DRIVE</span>
+    <button id="pulse" type="button"><kbd>SPACE</kbd> PULSE</button>
+    <button id="dock" type="button" hidden><kbd>E</kbd> DOCK</button>
+    <button id="sound" type="button" aria-pressed="false">SOUND ON</button>
+  </div>
+  <aside id="journal" hidden aria-label="Field log history"><h2>Field log</h2><ol id="history"></ol></aside>
+  <footer id="log"><button id="log-toggle" type="button" aria-controls="journal" aria-expanded="false" title="Toggle full field log (L)">FIELD<br>LOG</button><ol id="entries" aria-live="polite"></ol></footer>
+  <section id="end" hidden>
+    <small id="end-label"></small><h1 id="end-title"></h1><p id="end-description"></p>
+    <button id="resume" type="button"></button>
+  </section>
+</main>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
