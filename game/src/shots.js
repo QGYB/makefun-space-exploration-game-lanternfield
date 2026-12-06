@@ -1,90 +1,51 @@
-import { driveRover } from './rover.js';
-import { HOME, WORLD_HEIGHT, WORLD_WIDTH } from './terrain.js';
+import { reveal, COLS, ROWS, CELL } from './fog.js';
+import { field } from './terrain.js';
+import { SITES } from './sites.js';
+import { record } from './log.js';
 
-function driveInto(state, x, y, angle, seconds) {
-  const { rover, terrain } = state;
-  const dx = Math.cos(angle), dy = Math.sin(angle);
-  rover.x = x - dx * 360;
-  rover.y = y - dy * 360;
-  rover.angle = angle;
-  const start = { x: rover.x, y: rover.y };
-  for (let i = 0; i < seconds * 60; i++) driveRover(rover, terrain, dx, dy, 1 / 60);
-  const correctionX = x - rover.x, correctionY = y - rover.y;
-  for (const point of [start, ...rover.trail]) {
-    point.x += correctionX;
-    point.y += correctionY;
-    state.fog.reveal(point.x, point.y, 135);
-  }
-  rover.x = x;
-  rover.y = y;
-  state.camera.x = x;
-  state.camera.y = y;
-}
-
-function sweep(state, seconds) {
-  state.scanner.fire(state.rover);
-  for (let left = seconds; left > 0; left -= 1 / 60) {
-    state.scanner.step(Math.min(1 / 60, left), state.fog, state.sites, state.discover);
-  }
-}
-
-function chartSurvey(state) {
-  for (let y = 250; y < WORLD_HEIGHT; y += 240) for (let x = 250; x < WORLD_WIDTH; x += 240) {
-    const drift = Math.sin(x / 720 + y / 530) * 100;
-    if (Math.sin(x / 855) + Math.cos(y / 545) + Math.cos((x - y) / 729) < -0.88) continue;
-    state.fog.reveal(x + drift, y, 195);
-  }
-  state.sites.forEach(site => {
-    site.found = true;
-    state.fog.reveal(site.x, site.y, 245);
-  });
-  state.station.cores = 4;
-  state.chart = true;
-  state.target = HOME;
-  state.report('All four relay cores installed at Wick Station.');
-  state.report('Sector survey archived. Select any chart marker to plot a trace.');
-}
-
-export function stageShot(name, state) {
-  const { rover, fog, sites } = state;
+export function stage(state, name) {
   if (!['cover', 'dunes', 'discovery', 'overview'].includes(name)) return false;
-  state.clock = 156;
-  if (name === 'cover') {
-    driveInto(state, 4910, 3260, -0.29, 2.6);
-    state.camera.y = 3210;
-    for (let y = 2910; y < 3640; y += 170) for (let x = 4350; x < 5500; x += 145) fog.reveal(x, y, 167);
-    for (const site of sites.slice(0, 12)) site.found = true;
-    rover.battery = 66;
-    rover.cargo = 8;
-    state.station.cores = 1;
-    state.target = sites[5];
-    state.report('Serein Array logged. The three dishes are aligned on the Needle.');
-    state.report('TRACE LOCKED  ·  Needle of Venn ahead of the scan front.');
-    sweep(state, 0.65);
-  } else if (name === 'dunes') {
-    driveInto(state, 6175, 3665, -0.42, 3.5);
-    fog.reveal(6210, 3640, 470);
-    fog.reveal(5950, 3660, 305);
-    fog.reveal(6620, 3470, 275);
-    sites[12].found = true;
-    state.target = sites[15];
-    rover.battery = 48;
-    rover.cargo = 5;
-    state.station.cores = 1;
-    state.report('Copperwake Mast logged. Survey stakes lead across the saddle.');
-    state.report('Mirage Relay traced east. Soft sand is drawing extra power.');
-    sweep(state, 0.52);
-  } else if (name === 'discovery') {
-    driveInto(state, 4785, 3050, -0.8, 2.2);
-    fog.reveal(4790, 3020, 480);
-    fog.reveal(5030, 3300, 265);
-    for (const site of [sites[0], sites[2], sites[3], sites[7], sites[9]]) site.found = true;
-    rover.battery = 83;
-    rover.cargo = 4;
-    state.report('Recorder recovered from Harrow Lander. Northern trace acquired.');
-    sweep(state, 0.62);
+  const rover = state.rover;
+  const dune = name === 'dunes';
+  const discovery = name === 'discovery';
+  const last = name === 'overview';
+  Object.assign(rover, {
+    x: dune ? 7320 : discovery ? 4880 : 4740,
+    y: dune ? 3155 : discovery ? 3200 : 3220,
+    angle: dune ? -0.45 : -0.24,
+    power: last ? 100 : dune ? 49 : 73,
+  });
+  for (let i = 34; i > 1; i--) {
+    const x = rover.x - i * 10;
+    const y = rover.y + i * 2 + Math.sin(i / 9) * 32;
+    rover.trail.push([x, y, -0.22 - Math.cos(i / 9) * 0.25]);
+    reveal(state.fog, x, y, 145);
+  }
+  for (const site of SITES.slice(0, last ? 22 : dune ? 17 : 12)) {
+    state.found.add(site.id);
+    reveal(state.fog, site.x, site.y, 132);
+  }
+  reveal(state.fog, rover.x, rover.y, dune ? 355 : 278);
+  state.samples = last ? 0 : dune ? 3 : 7;
+  state.bank = last ? 14 : 4;
+  state.cores = last ? 4 : dune ? 2 : 0;
+  state.trace = last ? null : dune ? 19 : 1;
+  state.wave = { x: rover.x, y: rover.y, age: 0.69, max: dune ? 260 : 330 };
+  state.card = discovery ? SITES[0] : null;
+  if (last) {
+    for (let row = 0; row < ROWS; row++) {
+      for (let col = 0; col < COLS; col++) {
+        if (field(col * CELL, row * CELL, 560, state.seed) > 0.25) state.fog[row * COLS + col] = 1;
+      }
+    }
+    state.overview = true;
+    state.linked = true;
+    record(state, 'Wick Station', 'Field samples banked. Station has full power.');
+    record(state, 'Iona relay linked', 'All four cores online. The surface crew made it home.');
   } else {
-    chartSurvey(state);
+    record(state, 'Wick Station', 'Survey route recorded in the field log.');
+    const site = SITES[dune ? 16 : 0];
+    record(state, site.name, site.story, site.next);
   }
   return true;
 }

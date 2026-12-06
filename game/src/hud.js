@@ -1,64 +1,37 @@
-import { BIOMES, HOME } from './terrain.js';
-import { CORE_GOAL, DOCK_RADIUS, rangeToBase } from './base.js';
-import { SCAN_COST } from './scanner.js';
+import { biome, LAND } from './terrain.js';
+import { rangeToWick } from './base.js';
+import { SITES, STATION } from './sites.js';
 
-export const byId = id => document.getElementById(id);
+const hud = document.querySelector('#telemetry');
+const nav = document.querySelector('#navigation');
+const dockButton = document.querySelector('#dock');
+const right = document.querySelector('#workshop');
 
-export function makeHud(buttons) {
-  const ui = Object.fromEntries([
-    'battery', 'charge', 'cargo', 'distance', 'cores', 'terrain', 'trace', 'range', 'discovery',
-    'finding', 'site-name', 'site-description', 'site-reward', 'site-trace', 'station', 'credits',
-    'radar', 'route', 'actions', 'end', 'end-label', 'end-title', 'end-description', 'resume',
-  ].map(key => [key, byId(key)]));
-  const { map, pulse, dock, lens, wheels } = buttons;
+export function waypoint(state) {
+  if (state.trace === null || state.cores === 4 && !state.linked) return STATION;
+  return SITES[state.trace];
+}
 
-  function update(state) {
-    const { rover, terrain, station, target, chart, scanner, outcome } = state;
-    const battery = Math.ceil(rover.battery), distance = Math.round(rangeToBase(rover));
-    const zone = terrain.sample(rover.x, rover.y);
-    ui.battery.textContent = battery + '%';
-    ui.battery.parentElement.classList.toggle('low', battery <= 24);
-    ui.charge.value = battery;
-    ui.cargo.firstChild.data = String(rover.cargo).padStart(2, '0') + ' ';
-    ui.distance.firstChild.data = distance.toLocaleString('en-US') + ' ';
-    ui.cores.textContent = station.cores + ' / ' + CORE_GOAL + (rover.cores ? ' +' + rover.cores : '');
-    ui.terrain.textContent = BIOMES[zone].title.toUpperCase();
-    ui.trace.textContent = target?.name ?? HOME.name;
-    const range = target ? Math.round(Math.hypot(target.x - rover.x, target.y - rover.y)) : distance;
-    ui.range.textContent = range + ' m  ·  ' + (target === HOME ? 'RETURN TO BASE' : 'ACTIVE TRACE');
-    map.setAttribute('aria-pressed', String(chart));
-    ui.radar.hidden = ui.route.hidden = ui.actions.hidden = chart;
-    const nearby = distance <= DOCK_RADIUS;
-    dock.hidden = !nearby;
-    pulse.disabled = !scanner.ready || rover.battery <= SCAN_COST || !!outcome;
-    station.open &&= nearby;
-    ui.station.hidden = chart || !station.open;
-    ui.credits.textContent = station.credits + ' samples banked';
-    lens.disabled = !!rover.lens || station.credits < 3;
-    wheels.disabled = !!rover.treads || station.credits < 4;
-    lens.lastElementChild.textContent = rover.lens ? 'FITTED' : '3 SMP';
-    wheels.lastElementChild.textContent = rover.treads ? 'FITTED' : '4 SMP';
-    ui.discovery.hidden = chart || !state.card || !!outcome;
-    ui.end.hidden = !outcome || chart;
-  }
-
-  function discovery(site, next) {
-    ui.finding.textContent = 'SIGNAL RECOVERED  /  ' + String(site.id + 1).padStart(2, '0');
-    ui['site-name'].textContent = site.name;
-    ui['site-description'].textContent = site.note;
-    ui['site-reward'].textContent = '+' + site.samples + ' SAMPLES' + (site.core ? '  ·  RELAY CORE' : '');
-    ui['site-trace'].textContent = 'TRACE → ' + next.name;
-  }
-
-  function finish(outcome) {
-    const success = outcome === 'complete';
-    ui['end-label'].textContent = success ? 'SURVEY COMPLETE' : 'EMERGENCY TOW';
-    ui['end-title'].textContent = success ? 'Ordel is listening.' : 'Battery depleted.';
-    ui['end-description'].textContent = success
-      ? 'Four relay cores are online. The survey chart is archived at Wick Station.'
-      : 'Wick Station can tow the rover home. Unbanked cargo and cores will be lost.';
-    ui.resume.textContent = success ? 'CONTINUE SURVEY' : 'TOW TO WICK STATION';
-  }
-
-  return { update, discovery, finish };
+export function refreshHUD(state) {
+  const power = Math.ceil(state.rover.power);
+  const distance = Math.round(rangeToWick(state.rover));
+  hud.children[0].querySelector('b').textContent = power + '%';
+  hud.children[0].style.setProperty('--charge', power + '%');
+  hud.children[0].classList.toggle('low', power < 25);
+  hud.children[1].querySelector('b').textContent = state.samples + ' / ' + state.bank;
+  hud.children[2].querySelector('b').textContent = distance + ' m';
+  hud.children[3].querySelector('b').textContent = state.cores + ' / 4';
+  const target = waypoint(state);
+  const dx = target.x - state.rover.x;
+  const dy = target.y - state.rover.y;
+  const bearing = Math.round((Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360);
+  nav.querySelector('small').textContent = LAND[biome(state.rover.x, state.rover.y, state.seed)].name;
+  nav.querySelector('strong').textContent = target.name;
+  nav.querySelector('span').textContent = Math.round(Math.hypot(dx, dy)) + ' m  /  ' + bearing + '°';
+  nav.querySelector('i').style.transform = 'rotate(' + bearing + 'deg)';
+  right.hidden = distance > 76 || state.overview;
+  dockButton.textContent = 'E  Dock & recharge';
+  document.querySelector('#upgradeScan').disabled = state.scanner;
+  document.querySelector('#upgradeTreads').disabled = state.treads;
+  document.querySelector('#tow').hidden = power > 0;
 }

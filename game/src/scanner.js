@@ -1,50 +1,42 @@
-export const SCAN_COST = 2.8;
-const SWEEP_SECONDS = 0.9;
-const COOLDOWN = 1.45;
+import { reveal } from './fog.js';
+import { SITES } from './sites.js';
 
-export function makeScanner() {
-  let pulse;
-  let cooldown = 0;
-  return {
-    get ready() { return cooldown === 0; },
-    fire(rover) {
-      if (cooldown > 0 || rover.battery <= SCAN_COST) return false;
-      rover.battery -= SCAN_COST;
-      pulse = { x: rover.x, y: rover.y, size: rover.lens ? 540 : 350, radius: 0, age: 0, found: false };
-      cooldown = COOLDOWN;
-      return true;
-    },
-    step(dt, fog, sites, onDiscovery) {
-      cooldown = Math.max(0, cooldown - dt);
-      if (!pulse) return;
-      pulse.age += dt;
-      pulse.radius = pulse.size * Math.min(1, pulse.age / SWEEP_SECONDS);
-      if (pulse.age <= SWEEP_SECONDS + dt) {
-        fog.reveal(pulse.x, pulse.y, pulse.radius);
-        const hit = sites.filter(site => !site.found && Math.hypot(site.x - pulse.x, site.y - pulse.y) <= pulse.radius)
-          .sort((a, b) => Math.hypot(a.x - pulse.x, a.y - pulse.y) - Math.hypot(b.x - pulse.x, b.y - pulse.y))[0];
-        if (hit && !pulse.found) {
-          pulse.found = true;
-          onDiscovery(hit);
-        }
-      }
-      if (pulse.age > SWEEP_SECONDS + 0.55) pulse = null;
-    },
-    draw(ctx) {
-      if (!pulse) return;
-      ctx.save();
-      ctx.globalAlpha = 1 - Math.max(0, pulse.age - SWEEP_SECONDS) / 0.55;
-      ctx.strokeStyle = '#a8f6e1';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(pulse.x, pulse.y, pulse.radius, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#a8f6e159';
-      ctx.setLineDash([3, 8]);
-      ctx.beginPath();
-      ctx.arc(pulse.x, pulse.y, Math.max(1, pulse.radius - 9), 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    },
-  };
+export function pulse(state) {
+  if (state.wave || state.rover.power < 6) return false;
+  state.rover.power -= 6;
+  state.wave = { x: state.rover.x, y: state.rover.y, age: 0, max: state.scanner ? 420 : 245 };
+  return true;
+}
+
+export function advanceScan(state, dt, onFind) {
+  const wave = state.wave;
+  if (!wave) return;
+  wave.age += dt;
+  const radius = wave.max * Math.min(1, wave.age / 0.83);
+  reveal(state.fog, wave.x, wave.y, radius);
+  for (const site of SITES) {
+    if (!state.found.has(site.id) && Math.hypot(site.x - wave.x, site.y - wave.y) <= radius) onFind(site);
+  }
+  if (wave.age >= 1.05) state.wave = null;
+}
+
+export function drawScan(pen, wave) {
+  if (!wave) return;
+  const radius = Math.max(2, wave.max * Math.min(1, wave.age / 0.83));
+  pen.save();
+  pen.globalAlpha = Math.min(1, (1.05 - wave.age) * 3);
+  pen.strokeStyle = '#9bf3e3';
+  pen.lineWidth = 2;
+  pen.shadowColor = '#a3fff0';
+  pen.shadowBlur = 14;
+  pen.beginPath();
+  pen.arc(wave.x, wave.y, radius, 0, Math.PI * 2);
+  pen.stroke();
+  pen.shadowBlur = 0;
+  pen.strokeStyle = '#a3fff068';
+  pen.setLineDash([3, 8]);
+  pen.beginPath();
+  pen.arc(wave.x, wave.y, Math.max(1, radius - 11), 0, Math.PI * 2);
+  pen.stroke();
+  pen.restore();
 }
