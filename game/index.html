@@ -1,56 +1,77 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#10161d">
-<link rel="icon" href="data:,">
-<link rel="stylesheet" href="./style.css">
-<title>Lanternfield · Ordel Surface Survey</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101824">
+  <link rel="icon" href="data:,">
+  <title>Lanternfield</title>
+  <style>
+    :root { color-scheme: dark; --panel:#111b29f5; --line:#52667791; --amber:#ffd58b; --ice:#a6ebdf; --muted:#a4b8c6; --mono: ui-monospace,Consolas,monospace; }
+    * { box-sizing:border-box; }
+    [hidden] { display:none !important; }
+    body { margin:0; color:#eaf3f5; background:#0d1522; font:14px system-ui,sans-serif; overflow:hidden; }
+    canvas#surface { display:block; width:100vw; height:100vh; }
+    header { position:absolute; inset:0 0 auto; height:77px; background:var(--panel); border-bottom:1px solid var(--line); display:flex; align-items:center; gap:35px; padding:0 24px; }
+    .wordmark { min-width:240px; display:flex; align-items:center; gap:11px; }
+    .beacon { color:var(--amber); font-size:29px; }
+    h1 { font-size:23px; letter-spacing:0.13em; margin:0; line-height:1.15; }
+    .sub, small, .class { color:var(--muted); font:11px var(--mono); text-transform:uppercase; letter-spacing:0.13em; }
+    #telemetry { display:flex; gap:23px; flex:1; }
+    .metric { border-left:1px solid var(--line); padding:0 0 0 13px; min-width:100px; position:relative; }
+    .metric b { display:block; color:var(--amber); font:700 22px var(--mono); margin:4px 0 0; white-space:nowrap; }
+    .metric:first-child::after { content:''; position:absolute; left:13px; width:var(--charge,100%); max-width:86%; bottom:-6px; height:2px; background:var(--ice); }
+    .metric.low b { color:#ff9a7f; }
+    button { border:1px solid var(--line); background:#1d2a39; color:var(--ice); font:600 12px var(--mono); cursor:pointer; padding:8px 10px; text-align:left; }
+    button:hover,button:focus-visible { border-color:var(--ice); background:#294154; }
+    button:disabled { opacity:.5; cursor:default; }
+    .headerRight { display:flex; gap:7px; }
+    #navigation { position:absolute; top:95px; left:24px; width:230px; background:var(--panel); border:1px solid var(--line); padding:10px 13px 12px; }
+    #navigation strong,#navigation span { display:block; margin-top:3px; }
+    #navigation strong { color:var(--amber); font-size:18px; }
+    #navigation span { color:var(--ice); font:12px var(--mono); }
+    #navigation i { float:right; color:var(--ice); font:24px system-ui; margin:10px 4px; }
+    #mini { position:absolute; right:24px; top:95px; width:221px; background:var(--panel); border:1px solid var(--line); padding:10px; }
+    #mini small { display:block; margin:0 0 8px; }
+    #mini canvas { display:block; width:199px; height:130px; }
+    #legend { position:absolute; left:24px; bottom:131px; display:flex; align-items:center; gap:12px; background:var(--panel); padding:8px 12px; border:1px solid var(--line); font:12px var(--mono); color:var(--muted); }
+    kbd { color:var(--ice); font:inherit; }
+    #workshop { position:absolute; right:24px; top:288px; width:221px; background:var(--panel); border:1px solid var(--line); padding:10px; display:grid; gap:5px; }
+    #workshop small { margin-bottom:4px; }
+    #tow { position:absolute; left:24px; top:187px; }
+    #discovery { position:absolute; right:52px; bottom:150px; width:365px; padding:22px; border:1px solid var(--artifact,#9ddadf); border-top-width:5px; background:#131d2cf8; box-shadow:0 8px 40px #060b13b8; }
+    #discovery h2 { color:var(--artifact); font-size:31px; margin:7px 0; }
+    #discovery p { color:#d9e9ee; font-size:16px; line-height:1.55; margin:0 0 18px; }
+    #dismiss { float:right; }
+    footer { position:absolute; inset:auto 0 0; height:112px; background:var(--panel); border-top:1px solid var(--line); display:grid; grid-template-columns:155px 1fr; gap:22px; padding:15px 24px; }
+    footer.expanded { height:min(400px,55vh); }
+    #feed { min-width:0; overflow:auto; }
+    .entry { display:flex; gap:13px; align-items:center; min-height:34px; color:#c9d7e0; font-size:13px; flex-wrap:wrap; }
+    .entry strong { color:var(--amber); min-width:138px; }
+    .entry button { padding:4px 7px; }
+    #history { margin-top:6px; }
+    @media(max-width:950px) { header { gap:13px; padding:0 14px; } .wordmark { min-width:auto; } h1 { font-size:17px; } #telemetry { gap:8px; } .metric { min-width:64px; padding-left:8px; } .metric b { font-size:17px; } .sub { display:none; } }
+  </style>
 </head>
 <body>
-<main id="field" aria-label="Lanternfield surface survey">
-  <canvas id="surface" aria-label="Top-down rover and terrain"></canvas>
-  <header id="hud">
-    <div class="brand"><span class="brand-mark">✷</span><div><strong>Lanternfield</strong><small>ORDEL SURFACE SURVEY</small></div></div>
-    <div class="battery metric"><small>BATTERY</small><b id="battery">100%</b><meter id="charge" min="0" max="100" value="100"></meter></div>
-    <div class="metric"><small>CARGO</small><b id="cargo">00 <i>SMP</i></b></div>
-    <div class="metric"><small>FROM BASE</small><b id="distance">0 <i>m</i></b></div>
-    <div class="metric objective"><small>RELAY CORES</small><b id="cores">0 / 4</b></div>
-    <button id="map" type="button"><kbd>M</kbd> SECTOR MAP</button>
+  <canvas id="surface" aria-label="Top-down rover survey field"></canvas>
+  <header>
+    <div class="wordmark"><span class="beacon">◈</span><div><h1>LANTERNFIELD</h1><div class="sub">IONA BASIN SURVEY</div></div></div>
+    <div id="telemetry">
+      <div class="metric"><small>Battery</small><b>100%</b></div>
+      <div class="metric"><small>Cargo / Bank</small><b>0 / 0</b></div>
+      <div class="metric"><small>From Wick</small><b>0 m</b></div>
+      <div class="metric"><small>Relay cores</small><b>0 / 4</b></div>
+    </div>
+    <div class="headerRight"><button id="home">Wick</button><button id="chart">M  Sector map</button></div>
   </header>
-  <aside id="route" aria-label="Current navigation trace">
-    <small id="terrain"></small><h2 id="trace"></h2><p id="range"></p>
-  </aside>
-  <aside id="radar" aria-label="Revealed area">
-    <div><span>REVEAL MAP</span><span>↑ N</span></div>
-    <canvas id="minimap" width="172" height="106"></canvas>
-  </aside>
-  <aside id="discovery" hidden>
-    <button id="dismiss" type="button" aria-label="Dismiss discovery">×</button>
-    <small id="finding"></small>
-    <h1 id="site-name"></h1><p id="site-description"></p>
-    <div id="site-reward"></div><footer id="site-trace"></footer>
-  </aside>
-  <aside id="station" hidden>
-    <small>WICK STATION</small><h2>Service bay</h2>
-    <p id="credits"></p>
-    <button id="lens" type="button"><kbd>1</kbd> Deep scanner <span>3 SMP</span></button>
-    <button id="wheels" type="button"><kbd>2</kbd> Dune treads <span>4 SMP</span></button>
-  </aside>
-  <div id="actions">
-    <span id="drive-hint"><kbd>WASD</kbd> DRIVE</span>
-    <button id="pulse" type="button"><kbd>SPACE</kbd> PULSE</button>
-    <button id="dock" type="button" hidden><kbd>E</kbd> DOCK</button>
-    <button id="sound" type="button" aria-pressed="false">SOUND ON</button>
-  </div>
-  <aside id="journal" hidden aria-label="Field log history"><h2>Field log</h2><ol id="history"></ol></aside>
-  <footer id="log"><button id="log-toggle" type="button" aria-controls="journal" aria-expanded="false" title="Toggle full field log (L)">FIELD<br>LOG</button><ol id="entries" aria-live="polite"></ol></footer>
-  <section id="end" hidden>
-    <small id="end-label"></small><h1 id="end-title"></h1><p id="end-description"></p>
-    <button id="resume" type="button"></button>
-  </section>
-</main>
-<script type="module" src="./src/main.js"></script>
+  <section id="navigation" aria-label="Active waypoint"><i>↑</i><small></small><strong></strong><span></span></section>
+  <section id="mini" aria-label="Minimap"><small>LOCAL SURVEY · N ↑</small><canvas width="199" height="130"></canvas></section>
+  <section id="workshop" hidden><small>Wick Station workshop</small><button id="dock"></button><button id="upgradeScan">Long scanner · 3 samples</button><button id="upgradeTreads">All-terrain treads · 5 samples</button></section>
+  <button id="tow" hidden>R  Call recovery</button>
+  <div id="legend"><span><kbd>WASD</kbd> Drive</span><span><kbd>SPACE</kbd> Scan</span><span><kbd>E</kbd> Dock</span></div>
+  <aside id="discovery" hidden><button id="dismiss" aria-label="Close discovery">×</button><small class="class"></small><h2></h2><p></p><button id="follow"></button></aside>
+  <footer><div><small>Transmission log</small><br><button id="history">View archive</button></div><div id="feed"></div></footer>
+  <script type="module" src="./src/main.js"></script>
 </body>
 </html>
