@@ -1,28 +1,26 @@
+[![Best Space Exploration Game](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/competitions/best-space-exploration-game-20261204-1200)
+[![Lanternfield rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/QGYB/makefun-space-exploration-game-lanternfield/rank.svg)](https://make.fun/competitions/best-space-exploration-game-20261204-1200)
+[![Lanternfield reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/QGYB/makefun-space-exploration-game-lanternfield/reward.svg)](https://make.fun/competitions/best-space-exploration-game-20261204-1200)
+
 # Lanternfield
 
-[![make.fun · best-space-exploration-game-20261204-1200](https://make.fun/badge/best-space-exploration-game-20261204-1200.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![rank](https://make.fun/badge/best-space-exploration-game-20261204-1200/QGYB/makefun-space-exploration-game-lanternfield/rank.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
-[![reward](https://make.fun/badge/best-space-exploration-game-20261204-1200/QGYB/makefun-space-exploration-game-lanternfield/reward.svg)](https://make.fun/bounty/best-space-exploration-game-20261204-1200?utm_source=github&utm_medium=readme&utm_campaign=best-space-exploration-game-20261204-1200)
+Drive a survey rover across Iona Basin. Find four relay cores and return to Wick Station to hear the transmission the crew left behind.
 
-Drive a survey rover across the moon of Ordel. Recover four relay cores and deliver them to Wick Station to bring the sector back online.
-
-Run `node serve.ts` and open `http://127.0.0.1:8080` in desktop Chrome.
+Run `node serve.ts` and open `http://localhost:8080` in desktop Chrome.
 
 | Control | Action |
 | --- | --- |
-| WASD / arrow keys | Drive |
-| Space / Pulse | Scan terrain and recover the nearest site in range |
-| E / Dock | Recharge and bank samples at Wick Station |
-| 1 / 2 | Buy a scanner or wheel upgrade at the station |
-| M / Sector map | Open or close the sector chart |
-| Click a chart marker | Set it as the active trace |
-| L / Field log | Open or close the full field log |
-| Esc | Close the chart, field log, or current discovery card |
+| WASD or arrows | Drive |
+| Space | Scan terrain and recover samples from sites |
+| E | Dock, recharge, and bank samples |
+| M | Open the sector map |
+| R | Call for recovery after running out of charge |
+| Mouse | Follow traces, review the archive, or buy upgrades at Wick |
 
 ## Why this entry works
 
-Ice saves battery but carries the rover into turns. Soft sand and Keel Crater’s rim burn more charge. Every pulse spends 2.8% of the pack, so a sweep from the edge of a landmark can save a detour and reveal part of the way home.
+Glass ice stretches the battery and makes the rover slide. Copper dunes slow the rover and draw more power, so a longer route can leave more charge for the return to Wick.
 
-Twenty-two sites include wrecks, structures, and natural features. Scanning one recovers samples and points to another trace. At Wick Station, bank the samples and spend them on a wider scanner or treads that handle sand and crater rims. The mission ends when four relay cores reach the station, and the rest of the sector stays open for surveying.
+A scanner pulse uncovers terrain and records what it finds. Each discovery leaves a TRACE in the log that sets a new waypoint. Samples buy a wider scanner or better treads, and returning all four cores to Wick plays the last message from Iona.
 
-The four fixed-seed queries in `shots.json` use the same terrain, rover, scanner, and chart as live play. With Playwright Core and Chromium installed, run `node scripts/shoot.mjs --verify` to check the live controls and regenerate the JPEGs. Set `PLAYWRIGHT_MODULE` or `CHROMIUM_PATH` to use an existing local installation.
+The four JPEGs come from fixed-seed survey states rendered by the same game code. They show the basalt survey, a dune crossing, a discovery record, and the completed sector chart.
